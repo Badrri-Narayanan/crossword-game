@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Crossword</title>
+  <meta name="description" content="Daily and themed crossword puzzles that work offline on any device." />
+  <meta name="theme-color" content="#2563eb" />
+  <meta name="color-scheme" content="light dark" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Crossword" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="stylesheet" href="css/styles.css" />
+  <script>
+    // Apply the saved theme before first paint so dark mode doesn't flash white.
+    (function () {
+      var theme = 'auto';
+      try { theme = (JSON.parse(localStorage.getItem('cw:settings')) || {}).theme || 'auto'; } catch (e) {}
+      if (theme === 'auto') theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = theme;
+    })();
+  </script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="icons/icon.svg" alt="" width="30" height="30" />
+      <div>
+        <h1>Crossword</h1>
+        <p id="puzzle-label" class="puzzle-label">Loading…</p>
+      </div>
+    </div>
+    <div class="top-actions">
+      <span id="streak" class="streak" title="Daily streak" hidden></span>
+      <span id="timer" class="timer" aria-label="Elapsed time">0:00</span>
+      <button class="icon-btn" id="btn-pause" aria-label="Pause" title="Pause (P)">⏸</button>
+      <button class="icon-btn" id="btn-stats" aria-label="Statistics" title="Statistics">📊</button>
+      <button class="icon-btn" id="btn-help" aria-label="How to play" title="How to play">❓</button>
+      <button class="icon-btn" id="btn-settings" aria-label="Settings" title="Settings">⚙️</button>
+      <button class="btn small primary" id="btn-install" hidden>⬇<span class="long"> Install</span></button>
+    </div>
+  </header>
+
+  <nav class="picker" aria-label="Choose a puzzle">
+    <label class="sr-only" for="topic-select">Topic</label>
+    <select id="topic-select"></select>
+    <label class="sr-only" for="difficulty-select">Difficulty</label>
+    <select id="difficulty-select">
+      <option value="easy">Easy</option>
+      <option value="medium" selected>Medium</option>
+      <option value="hard">Hard</option>
+    </select>
+    <button class="btn primary" id="btn-new">New<span class="long"> puzzle</span></button>
+    <button class="btn" id="btn-daily" title="Today's puzzle">📅<span class="long"> Daily</span></button>
+    <button class="btn" id="btn-surprise" title="Random topic and difficulty">🎲<span class="long"> Surprise me</span></button>
+  </nav>
+
+  <main class="layout">
+    <section class="play">
+      <div class="board-frame">
+        <div id="board" class="board" aria-label="Crossword grid. Type letters to fill the selected square."></div>
+        <div id="pause-overlay" class="overlay" hidden>
+          <p>Paused</p>
+          <button class="btn primary" id="btn-resume">▶ Resume</button>
+        </div>
+      </div>
+      <div class="progress" aria-hidden="true"><div id="progress-bar" class="progress-bar"></div></div>
+
+      <div class="clue-bar" id="clue-bar">
+        <button class="icon-btn" id="btn-prev-clue" aria-label="Previous clue">‹</button>
+        <div class="clue-bar-body" id="clue-bar-body" aria-live="polite">
+          <span class="clue-bar-ref" id="clue-bar-ref"></span>
+          <span id="clue-bar-text">Select a square to begin</span>
+          <div class="anagram" id="anagram" hidden></div>
+        </div>
+        <button class="icon-btn" id="btn-next-clue" aria-label="Next clue">›</button>
+      </div>
+
+      <div class="toolbar">
+        <button class="btn" id="btn-pencil" aria-pressed="false" title="Pencil mode (.)">✏️ Pencil</button>
+        <details class="menu">
+          <summary class="btn hint">💡 Hint</summary>
+          <div class="menu-items">
+            <button data-action="reveal-letter">Reveal letter</button>
+            <button data-action="reveal-word">Reveal word</button>
+            <button data-action="anagram">Show anagram</button>
+            <hr />
+            <button data-action="reveal-puzzle" class="danger">Reveal puzzle</button>
+          </div>
+        </details>
+        <details class="menu">
+          <summary class="btn">✔ Check</summary>
+          <div class="menu-items">
+            <button data-action="check-word">Check word</button>
+            <button data-action="check-puzzle">Check puzzle</button>
+          </div>
+        </details>
+        <button class="btn" id="btn-share" title="Share this puzzle">🔗 Share</button>
+        <button class="btn" id="btn-reset">↺ Reset</button>
+      </div>
+    </section>
+
+    <aside class="clues" aria-label="Clues">
+      <section>
+        <h2>Across</h2>
+        <ol class="clue-list" id="across-list"></ol>
+      </section>
+      <section>
+        <h2>Down</h2>
+        <ol class="clue-list" id="down-list"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <div id="keyboard" class="keyboard" hidden aria-label="On-screen keyboard"></div>
+
+  <dialog id="dlg-stats" class="dialog">
+    <form method="dialog">
+      <header><h2>Statistics</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+      <div id="stats-body"></div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-settings" class="dialog">
+    <form method="dialog">
+      <header><h2>Settings</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+      <div class="settings">
+        <label class="switch"><span>Sound effects</span><input type="checkbox" data-setting="sound" /></label>
+        <label class="switch"><span>Vibration on touch devices</span><input type="checkbox" data-setting="haptics" /></label>
+        <label class="switch"><span>Animations</span><input type="checkbox" data-setting="animations" /></label>
+        <label class="switch"><span>Show timer</span><input type="checkbox" data-setting="showTimer" /></label>
+        <label class="switch"><span>Skip filled squares</span><input type="checkbox" data-setting="skipFilled" /></label>
+        <label class="switch"><span>Auto-check letters <small>(no Flawless badge)</small></span><input type="checkbox" data-setting="autoCheck" /></label>
+        <label class="row"><span>Theme</span>
+          <select data-setting="theme">
+            <option value="auto">Match system</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+        <label class="row"><span>On-screen keyboard</span>
+          <select data-setting="keyboard">
+            <option value="auto">On touch screens</option>
+            <option value="always">Always</option>
+            <option value="never">Never</option>
+          </select>
+        </label>
+        <button type="button" class="btn danger" id="btn-reset-stats">Reset statistics</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-help" class="dialog">
+    <form method="dialog">
+      <header><h2>How to play</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+      <div class="help">
+        <p>Fill the grid using the clues. Numbers in brackets give the letter count, so <b>(5,4)</b> is two words.</p>
+        <ul>
+          <li><b>Tap a square</b> to select it, and tap it again to switch between Across and Down.</li>
+          <li><b>Tap a clue</b> to jump to it.</li>
+          <li><b>📅 Daily</b> is a new mixed puzzle every day. Solve on consecutive days to build a 🔥 streak.</li>
+          <li><b>✏️ Pencil</b> marks letters you're unsure of in grey.</li>
+          <li><b>💡 Hint</b> reveals a letter or word, or shows the answer as an anagram.</li>
+          <li><b>🔗 Share</b> copies a link to the exact puzzle you're playing.</li>
+        </ul>
+        <h3>Keyboard</h3>
+        <table class="keys">
+          <tr><td><kbd>A</kbd>–<kbd>Z</kbd></td><td>Type a letter</td></tr>
+          <tr><td><kbd>⌫</kbd></td><td>Delete / step back</td></tr>
+          <tr><td><kbd>←</kbd><kbd>↑</kbd><kbd>→</kbd><kbd>↓</kbd></td><td>Move or turn</td></tr>
+          <tr><td><kbd>Space</kbd></td><td>Switch Across/Down</td></tr>
+          <tr><td><kbd>Tab</kbd> / <kbd>⇧ Tab</kbd></td><td>Next / previous clue</td></tr>
+          <tr><td><kbd>.</kbd></td><td>Toggle pencil</td></tr>
+          <tr><td><kbd>P</kbd> with <kbd>Ctrl</kbd>/<kbd>⌘</kbd></td><td>Pause</td></tr>
+        </table>
+        <p class="muted">Works offline. Install it from your browser menu (Add to Home Screen) to play like an app.</p>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="dlg-victory" class="dialog victory">
+    <form method="dialog">
+      <header><h2 id="victory-title">Solved!</h2><button class="icon-btn" value="close" aria-label="Close">✕</button></header>
+      <div id="victory-body"></div>
+      <footer class="dialog-actions">
+        <button type="button" class="btn" id="btn-victory-share">📤 Share result</button>
+        <button type="button" class="btn primary" id="btn-victory-next">Next puzzle →</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script src="vendor/phaser.min.js"></script>
+  <script src="js/words.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/game.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/board-scene.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
