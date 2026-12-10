@@ -1,11 +1,18 @@
 # Crossword
 
+[![Deploy to GitHub Pages](https://github.com/Badrri-Narayanan/crossword-game/actions/workflows/pages.yml/badge.svg)](https://github.com/Badrri-Narayanan/crossword-game/actions/workflows/pages.yml)
+
 An installable crossword game (PWA) built with Phaser 4. It works offline on desktop, tablet and phone.
 
-## Play
+**▶ Play it: https://badrri-narayanan.github.io/crossword-game/**
+
+To install it, use your browser's **Install** button, or **Add to Home Screen** on iOS and Android. Once installed, it opens like an app and works without a connection.
+
+## Run locally
 
 ```sh
 npm start          # http://localhost:8080
+npm test           # generator and game-logic tests (Node 20+)
 ```
 
 Service workers need `http://`, so use the bundled server (or any static host). Opening `index.html` directly also works, but without offline support or install.
@@ -51,8 +58,17 @@ npm test
 
 The tests generate puzzles in every topic and difficulty, and check each one for clashing letters, stray unclued runs of letters, clue numbering, near-duplicate answers (e.g. BERLIN with BERLIN WALL), and clues that contain their own answer.
 
-## Releasing a change
+## Deployment
 
-`sw.js` serves files from its cache first. **Bump `VERSION` in `sw.js` whenever any file changes.** Players then see an "Update" toast, and the new version loads when they tap it. If you add a new file, add it to `ASSETS` too.
+Every push to `main` runs [`.github/workflows/pages.yml`](.github/workflows/pages.yml):
+
+1. **test**: `npm test` on Node 22. If a test fails, nothing is deployed.
+2. **deploy**: copies only the files the browser needs (`index.html`, `manifest.webmanifest`, `sw.js`, `css/`, `js/`, `icons/`, `vendor/`) and publishes them to GitHub Pages. Tests, scripts and docs are not published.
+
+This needs the repo's **Settings → Pages → Source** set to **GitHub Actions**. With "Deploy from a branch", GitHub also publishes the whole branch without running the tests.
+
+### Releasing a change
+
+`sw.js` serves files from its cache first. **Bump `VERSION` in `sw.js` whenever a published file changes.** Players then see an "Update" toast, and the new version loads when they tap it. If you add a new file, add it to `ASSETS` too.
 
 To regenerate the icons: `npm run icons`.
