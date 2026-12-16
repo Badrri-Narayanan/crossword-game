@@ -2,7 +2,7 @@
  * Offline support: precache the whole app shell, serve it cache-first.
  * Bump VERSION whenever any file in ASSETS changes; the page then offers an "Update" toast.
  */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.0.1';
 const CACHE = `crossword-${VERSION}`;
 const ASSETS = [
   './',

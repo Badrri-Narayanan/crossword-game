@@ -2,7 +2,7 @@
   "name": "Crossword",
   "short_name": "Crossword",
   "description": "Daily and themed crossword puzzles that work offline.",
-  "id": "./",
+  "id": "crossword-game",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
